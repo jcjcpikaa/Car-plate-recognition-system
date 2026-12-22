@@ -1,0 +1,41 @@
+file,plate,condition,difficulty,use
+day_01.jpg,JFY2663,day,easy,test
+day_02.jpg,DUH224,day,easy,test
+day_03.jpg,KJD24,day,easy,test
+day_04.jpg,HAU177,day,easy,test
+far_01.jpg,Q8950,far,hard,test
+far_02.jpg,UWF8266,far,hard,test
+far_03.jpg,R10,far,hard,test
+far_04.jpg,YHJ7671,far,hard,test
+angle_01.jpg,LK8840,angle,hard,test
+angle_02.jpg,UA98,angle,hard,test
+angle_03.jpg,QUT1496,angle,hard,test
+angle_04.jpg,LY2809,angle,hard,test
+night_01.jpg,C620,night,hard,test
+night_02.jpg,AB5090,night,hard,test
+night_03.jpg,THT50,night,hard,test
+night_04.jpg,G276,night,hard,test
+glare_01.jpg,EUD506,glare,hard,test
+glare_02.jpg,HNN2805,glare,hard,test
+glare_03.jpg,E4214,glare,hard,test
+glare_04.jpg,KB193,glare,hard,test
+blur_01.jpg,EFV37,blur,hard,test
+blur_02.jpg,WY8291R,blur,hard,test
+blur_03.jpg,XHK6761,blur,hard,test
+blur_04.jpg,HVD7426,blur,hard,test
+rain_01.jpg,DSE330,rain,hard,test
+rain_02.jpg,VW5720,rain,hard,test
+rain_03.jpg,JD4704,rain,hard,test
+rain_04.jpg,DPK5191,rain,hard,test
+taxi_01.jpg,HT8352,taxi,easy,test
+taxi_02.jpg,HA9159,taxi,easy,test
+taxi_03.jpg,HE7355,taxi,easy,test
+taxi_04.jpg,HW4974,taxi,easy,test
+motorcycle_01.jpg,PXC64,motorcycle,easy,test
+motorcycle_02.jpg,VWQ2343,motorcycle,easy,test
+motorcycle_03.jpg,XUG742,motorcycle,easy,test
+motorcycle_04.jpg,VBY93,motorcycle,easy,test
+no_plate_01.jpg,,no plate,easy,test
+no_plate_02.jpg,,no plate,easy,test
+no_plate_03.jpg,,no plate,easy,test
+no_plate_04.jpg,,no plate,easy,test

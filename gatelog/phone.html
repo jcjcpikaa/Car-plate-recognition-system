@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#23282D">
+<title>GateLog</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --concrete: #E3E5E1; --panel: #F8F8F5; --asphalt: #23282D; --ink: #1C2024; --muted: #565D62; --line: #C6C9C3;
+    --red: #C2312A; --green: #1E7446; --amber: #8A5800; --blue: #2B5F8F; --plate: #121316; --white: #F4F4F0;
+    --sign: Bahnschrift, "DIN Alternate", sans-serif-condensed, "Roboto Condensed", "Arial Narrow", sans-serif;
+    --text: "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  html { background: var(--concrete); -webkit-text-size-adjust: 100%; }
+  body { min-height: 100svh; display: flex; flex-direction: column; color: var(--ink); font: 16px/1.4 var(--text); }
+  button, .press, input { font: inherit; color: inherit; border: 0; border-radius: 4px; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+  /* ---- camera ---- */
+  .stage { position: relative; height: 46svh; min-height: 210px; background: var(--plate); overflow: hidden; }
+  .stage video, .stage img, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .stage video { object-fit: cover; }            /* what is on the screen is exactly what the laptop reads */
+  .empty { position: absolute; inset: 0; display: grid; place-content: center; gap: 4px; padding: 24px; text-align: center; color: #B9BFC2; }
+  .empty strong { font: 700 28px/1.2 var(--sign); color: var(--white); }
+
+  /* ---- barrier: closed between the picture and the number, lifts when a car is logged ---- */
+  .barrier { position: relative; height: 26px; background: var(--asphalt); z-index: 1; }
+  .barrier::before { content: ""; position: absolute; left: 14px; bottom: 0; width: 26px; height: 26px; background: #4A535A; }
+  .boom { position: absolute; left: 27px; right: 22px; top: 7px; height: 11px; transform-origin: 0 50%; transition: transform .8s ease-in-out;
+    background: repeating-linear-gradient(90deg, var(--red) 0 34px, #fff 34px 68px); }
+  .lifted .boom { transform: rotate(-58deg); }
+
+  /* ---- number ---- */
+  main { flex: 1; padding: 14px 16px 20px; display: grid; gap: 12px; align-content: start; }
+  .number { display: block; width: 100%; padding: 8px 10px; background: var(--plate); color: var(--white); border: 3px solid var(--line);
+    text-align: center; font: 700 44px/1.15 var(--sign); letter-spacing: .02em; min-height: 70px; text-transform: uppercase; }
+  .number::placeholder { color: #8C9499; font-size: 20px; font-weight: 400; text-transform: none; }
+  .number.sure { border-color: var(--green); }
+  .number.unsure { border-color: #D08A12; }
+  .status { font: 700 20px/1.25 var(--sign); }
+  .detail { color: var(--muted); font-size: 15px; }
+  .good { color: var(--green); } .doubt { color: var(--amber); } .bad { color: var(--red); }
+
+  /* ---- segmentation and percentages ---- */
+  .reading { background: var(--panel); padding: 10px 12px 12px; display: grid; gap: 8px; border-radius: 4px; }
+  h2 { font: 400 14px/1.3 var(--text); color: var(--muted); }
+  .cut { display: block; width: 100%; max-height: 84px; object-fit: contain; object-position: left; }
+  .characters { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; max-width: 520px; }
+  .characters div { text-align: center; font-size: 13px; line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .characters canvas { display: block; height: 38px; max-width: 100%; margin: 0 auto 3px; object-fit: contain; }
+  .characters b { color: var(--green); }
+
+  /* ---- visits ---- */
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  td { padding: 7px 0; border-top: 1px solid var(--line); }
+  td:first-child { font: 700 17px/1.2 var(--sign); }
+  td:last-child { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* ---- buttons, always under the thumb ---- */
+  .actions { position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--concrete);
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  .press { display: grid; place-content: center; min-height: 52px; padding: 6px 12px; background: #D3D7D1; text-align: center; cursor: pointer; }
+  .press.main { background: var(--green); color: #fff; font-weight: 600; }
+  .press.wide { grid-column: 1 / -1; }
+  .press:disabled { opacity: .5; }
+  .press input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .press:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+  @media (orientation: landscape) and (max-height: 560px) {
+    body { display: grid; grid-template: 1fr auto / 55% 45%; height: 100svh; }
+    .left { grid-row: 1 / -1; display: flex; flex-direction: column; }
+    .stage { flex: 1; height: auto; }
+    main { overflow: auto; }
+    .number { font-size: 34px; min-height: 56px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .boom { transition: none; } }
+</style>
+</head>
+<body>
+<div class="left">
+  <div class="stage" id="stage">
+    <div class="empty" id="empty"><strong>GateLog</strong><span id="hint">Point the phone at a car plate.</span></div>
+    <video id="video" playsinline muted hidden></video>
+    <img id="photo" alt="The photo that was read" hidden>
+    <canvas id="marks" aria-hidden="true"></canvas>
+  </div>
+  <div class="barrier" aria-hidden="true"><div class="boom"></div></div>
+</div>
+
+<main>
+  <input class="number" id="number" aria-label="Plate number" autocomplete="off" autocapitalize="characters" spellcheck="false"
+         enterkeyhint="done" maxlength="14" placeholder="No plate" readonly>
+  <div aria-live="polite">
+    <p class="status" id="status">No car yet</p>
+    <p class="detail" id="detail"></p>
+  </div>
+  <section class="reading" id="reading" hidden>
+    <h2>Segmentation</h2>
+    <canvas class="cut" id="cut"></canvas>
+    <h2 id="could">What every character could be, in %</h2>
+    <div class="characters" id="characters"></div>
+  </section>
+  <section class="reading" id="visits" hidden>
+    <h2>Latest visits</h2>
+    <table><tbody id="list"></tbody></table>
+  </section>
+</main>
+
+<div class="actions" data-for="start">
+  <button class="press main" id="open">Use camera</button>
+  <label class="press" id="take">Take photo<input type="file" accept="image/*" capture="environment"></label>
+  <label class="press wide">Choose a photo<input type="file" accept="image/*"></label>
+</div>
+<div class="actions" data-for="live" hidden>
+  <button class="press main" id="capture">Capture</button>
+  <button class="press" id="close">Close camera</button>
+</div>
+<div class="actions" data-for="photo" hidden>
+  <button class="press main" id="log">Log and lift barrier</button>
+  <button class="press" id="next">Next car</button>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const phone = Math.random().toString(36).slice(2) + Date.now().toString(36);  // tells this phone from another one
+const cameraAllowed = window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
+const LIVE_SIDE = 1280;                       // the size GateLog works at; a larger live picture only costs time
+let turn = 0;                                 // goes up when the camera opens or closes, so late answers are ignored
+let stream = null, usedCamera = false, shown = null, photoAddress = "";
+
+// ---- asking the laptop ----
+async function ask(action, body) {
+  let answer;
+  try {
+    answer = await fetch(action + (action.includes("?") ? "&" : "?") + "phone=" + phone, body === undefined ? {} : { method: "POST", body });
+  } catch {
+    throw Error("The laptop does not answer. Check that the Phone page in GateLog is still on and that both are in the same Wi-Fi.");
+  }
+  const said = await answer.json().catch(() => ({ error: "The laptop gave no clear answer. Try again." }));
+  if (!answer.ok) throw Error(said.error);
+  return said;
+}
+
+function say(status, detail = "", kind = "") {
+  $("status").textContent = status;
+  $("status").className = "status " + kind;
+  $("detail").textContent = detail;
+}
+
+function view(name) {
+  for (const bar of document.querySelectorAll(".actions")) bar.hidden = bar.dataset.for !== name;
+  $("video").hidden = name !== "live";
+  $("photo").hidden = name !== "photo";
+  $("empty").hidden = name !== "start";
+  $("visits").hidden = name === "live" || !$("list").children.length;
+  $("number").readOnly = name !== "photo";
+}
+
+// ---- showing a reading ----
+function showReading(r) {
+  shown = r;
+  $("number").value = r ? r.spaced : "";
+  $("number").className = "number" + (r?.text ? (r.sure ? " sure" : " unsure") : "");
+  $("reading").hidden = !r?.cut;
+  drawMarks();
+  if (r?.cut) drawCut(r);
+}
+
+/** The border of the plate and of every character, over the live picture or the photo. */
+function drawMarks() {
+  const canvas = $("marks"), box = $("stage").getBoundingClientRect(), sharp = window.devicePixelRatio || 1;
+  canvas.width = box.width * sharp;
+  canvas.height = box.height * sharp;
+  const source = $("video").hidden ? $("photo") : $("video");
+  const w = source.videoWidth || source.naturalWidth, h = source.videoHeight || source.naturalHeight;
+  if (!shown?.text || source.hidden || !w) return;
+  // the live picture fills the stage and only that part is read; a photo is shown whole
+  const zoom = Math.min(canvas.width / w, canvas.height / h), live = source === $("video");
+  const wide = live ? canvas.width : w * zoom, high = live ? canvas.height : h * zoom;
+  const left = (canvas.width - wide) / 2, top = (canvas.height - high) / 2, pen = canvas.getContext("2d");
+  pen.strokeStyle = shown.sure ? "#35C27A" : "#F0A31C";
+  const draw = (corners, width) => {
+    pen.lineWidth = width * sharp;
+    pen.beginPath();
+    for (const [x, y] of corners) pen.lineTo(left + x * wide, top + y * high);
+    pen.closePath();
+    pen.stroke();
+  };
+  shown.border.forEach(corners => draw(corners, 3));
+  shown.characters.forEach(one => draw(one.place, 1));
+}
+
+/** The black-and-white plate with a box around every character, and what every character could be. */
+function drawCut(r) {
+  const picture = new Image();
+  picture.onload = () => {
+    if (shown !== r) return;
+    const cut = $("cut"), pen = cut.getContext("2d");
+    cut.width = r.cut.width;
+    cut.height = r.cut.height;
+    pen.drawImage(picture, 0, 0);
+    pen.strokeStyle = "#E2483F";
+    pen.lineWidth = 2;
+    r.characters.forEach(({ box: [x0, y0, x1, y1] }) => pen.strokeRect(x0, y0, x1 - x0, y1 - y0));
+    $("could").hidden = !r.characters.length;
+    $("characters").replaceChildren(...r.characters.map(one => {
+      const column = document.createElement("div"), small = document.createElement("canvas"), [x0, y0, x1, y1] = one.box;
+      small.width = x1 - x0;
+      small.height = y1 - y0;
+      small.getContext("2d").drawImage(picture, x0, y0, x1 - x0, y1 - y0, 0, 0, x1 - x0, y1 - y0);
+      column.append(small);
+      for (const [name, percent] of one.could_be) {
+        const line = document.createElement(name === one.text ? "b" : "span");
+        line.textContent = `${name} ${percent}`;
+        column.append(line, document.createElement("br"));
+      }
+      return column;
+    }));
+  };
+  picture.src = r.cut.picture;
+}
+
+// ---- live camera ----
+async function openCamera() {
+  const mine = ++turn;
+  usedCamera = true;
+  showReading(null);
+  say("Starting the camera…");
+  try {
+    const got = await navigator.mediaDevices.getUserMedia({ audio: false,
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    if (mine !== turn) return got.getTracks().forEach(track => track.stop());
+    stream = got;
+    $("video").srcObject = stream;
+    await $("video").play();
+  } catch (problem) {
+    if (mine !== turn) return;
+    closeCamera();
+    const refused = problem.name === "NotAllowedError";
+    return say("The camera did not start", refused ? "Allow the camera for this page in the browser's settings, then try again. Take photo works without it."
+      : "Close other apps that use the camera, then try again. Take photo works without it.", "bad");
+  }
+  view("live");
+  say("Looking for a plate");
+  watch(mine);
+}
+
+/** Sends one picture, shows the answer, sends the next one. */
+async function watch(mine) {
+  const whole = document.createElement("canvas"), small = document.createElement("canvas");
+  let first = true;
+  while (mine === turn) {
+    grabVideo(whole);
+    const zoom = Math.min(1, LIVE_SIDE / Math.max(whole.width, whole.height));
+    copy(whole, small, 0, 0, whole.width, whole.height, zoom);
+    let r;
+    try {
+      r = await ask("live" + (first ? "?start=1" : ""), await jpeg(small, .85));
+    } catch (problem) {
+      if (mine !== turn) return;
+      closeCamera();
+      return say("The live reading stopped", problem.message, "bad");
+    }
+    if (mine !== turn) return;
+    first = false;
+    showReading(r);
+    if (r.confirmed) return keep(whole);                 // the very picture that confirmed the number
+    if (!r.text) say("Looking for a plate", "Go closer if nothing is found.");
+    else say(r.sure ? `Same number ${r.same} of ${r.needed} times` : "Not sure yet", `Certainty ${r.certainty.toFixed(2)} (0 to 1).`, r.sure ? "good" : "doubt");
+  }
+}
+
+/** The part of the live picture that is on the screen, in the camera's own size. */
+function grabVideo(canvas) {
+  const video = $("video"), box = $("stage").getBoundingClientRect();
+  const zoom = Math.max(box.width / video.videoWidth, box.height / video.videoHeight);
+  const w = Math.round(box.width / zoom), h = Math.round(box.height / zoom);
+  copy(video, canvas, (video.videoWidth - w) / 2, (video.videoHeight - h) / 2, w, h, 1);
+}
+
+function copy(from, canvas, x, y, w, h, zoom) {
+  canvas.width = Math.round(w * zoom);
+  canvas.height = Math.round(h * zoom);
+  canvas.getContext("2d").drawImage(from, x, y, w, h, 0, 0, canvas.width, canvas.height);
+}
+
+const jpeg = (canvas, quality) => new Promise(done => canvas.toBlob(done, "image/jpeg", quality));
+
+function closeCamera() {
+  turn++;
+  stream?.getTracks().forEach(track => track.stop());
+  stream = $("video").srcObject = null;
+  document.body.classList.remove("lifted");               // the barrier is down before the next car
+  view("start");
+  showReading(null);
+  say("No car yet");
+}
+
+async function keep(canvas) {
+  readPhoto(await jpeg(canvas, .95));
+}
+
+// ---- one photo ----
+async function readPhoto(file) {
+  closeCamera();
+  const mine = turn;
+  URL.revokeObjectURL(photoAddress);
+  $("photo").src = photoAddress = URL.createObjectURL(file);
+  view("photo");
+  say("Reading the photo…");
+  $("log").disabled = true;
+  try {
+    const r = await ask("photo", file);
+    if (mine !== turn) return;
+    await $("photo").decode().catch(() => {});
+    showReading(r);
+    const time = `Read in ${r.seconds.toFixed(1)} s. Saved on the laptop as ${r.photo}.`;
+    if (!r.text) say("No plate found", "Type the number by hand to log this car. " + time, "bad");
+    else {
+      const advice = !r.valid ? "This does not follow the standard plate format. Check it against the photo."
+        : r.sure ? "Standard plate format." : "Some characters look alike. Check the number against the photo.";
+      say(r.holder ? `Registered: ${r.holder}` : r.kind, `${advice} Certainty ${r.certainty.toFixed(2)} (0 to 1). ${time}`, r.sure ? "good" : "doubt");
+    }
+    $("log").disabled = false;
+  } catch (problem) {
+    if (mine === turn) say("The photo was not read", problem.message, "bad");
+  }
+}
+
+async function logCar() {
+  $("log").disabled = true;
+  $("number").blur();
+  try {
+    const { entry } = await ask("log", JSON.stringify({ plate: $("number").value }));
+    $("number").value = entry.plate;
+    say(`${entry.plate} logged`, entry.type === "Registered" ? `Registered: ${entry.holder}` : "Visitor", "good");
+    document.body.classList.add("lifted");
+    setTimeout(() => document.body.classList.remove("lifted"), 3400);
+    showVisits();
+  } catch (problem) {
+    say("Not logged", problem.message, "bad");
+    $("log").disabled = false;
+  }
+}
+
+async function showVisits() {
+  try {
+    const { visits } = await ask("visits");
+    $("list").replaceChildren(...visits.slice(0, 8).map(v => {
+      const row = document.createElement("tr");
+      for (const text of [v.plate, v.holder || v.type, `${v.date.slice(5)}  ${v.time.slice(0, 5)}`]) row.insertCell().textContent = text;
+      return row;
+    }));
+    $("visits").hidden = !visits.length || !!stream;
+  } catch { /* the list is not needed to read a car */ }
+}
+
+// ---- buttons ----
+$("open").onclick = openCamera;
+$("close").onclick = closeCamera;
+$("capture").onclick = () => {
+  const whole = document.createElement("canvas");
+  grabVideo(whole);
+  keep(whole);
+};
+$("log").onclick = logCar;
+$("number").onkeydown = event => { if (event.key === "Enter" && !$("log").disabled) logCar(); };
+$("next").onclick = () => { closeCamera(); if (usedCamera && cameraAllowed) openCamera(); };
+for (const input of document.querySelectorAll("input[type=file]")) {
+  input.onchange = () => { if (input.files[0]) { usedCamera = false; readPhoto(input.files[0]); } input.value = ""; };
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && stream) closeCamera(); });
+new ResizeObserver(drawMarks).observe($("stage"));
+if (!cameraAllowed) {
+  $("open").hidden = true;
+  $("take").classList.add("main", "wide");
+  $("hint").textContent = "This browser gives no live camera here. Take photo works.";
+}
+showVisits();
+</script>
+</body>
+</html>

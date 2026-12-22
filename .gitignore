@@ -1,0 +1,18 @@
+# Private: real plate numbers, photos of cars and people. Never upload these.
+captures/
+data/visitor_log.csv
+data/registered.csv
+data/client_characters.npz
+dataset/*
+!dataset/.gitkeep
+
+# Only the photos of the open dataset. Your own photos in this folder stay on your laptop.
+dataset_public/*
+!dataset_public/20[0-9][0-9][0-9][0-9][0-9][0-9]_*.jpg
+!dataset_public/labels.csv
+!dataset_public/SOURCE.md
+
+# Made again by the program
+data/feature_cache.npz
+__pycache__/
+*.pyc

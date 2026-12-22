@@ -1,0 +1,10 @@
+{
+  "status": "example",
+  "note": "These are example numbers. Replace them with the success criteria from your approved Client Needs Brief, then change status to approved.",
+  "client": {"organisation": "", "site": ""},
+  "criteria": [
+    {"name": "Plates read completely right", "measure": "plate accuracy", "target": 90, "unit": "%", "better": "higher"},
+    {"name": "Plates read right in hard conditions", "measure": "plate accuracy", "photos": "hard", "target": 80, "unit": "%", "better": "higher"},
+    {"name": "Average time for one car", "measure": "average time", "target": 2, "unit": "s", "better": "lower"}
+  ]
+}

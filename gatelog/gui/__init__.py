@@ -1,0 +1,1 @@
+"""The GateLog window (Tkinter)."""

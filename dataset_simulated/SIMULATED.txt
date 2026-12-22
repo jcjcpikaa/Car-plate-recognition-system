@@ -1,0 +1,1 @@
+Drawn by tools/make_test_scenes.py. These are not photos of a real gate.
